@@ -1,0 +1,28 @@
+{
+  "name": "vm-deploy",
+  "productName": "VM Deploy",
+  "version": "0.1.0",
+  "description": "Batch-deploy KVM VMs to local or remote libvirt hosts.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist": "electron-builder --linux AppImage --mac dmg"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "dev.vmdeploy.app",
+    "files": ["main.js", "preload.js", "package.json", "icon.png"],
+    "extraResources": [
+      { "from": "../dist/vm-deploy-backend", "to": "backend/vm-deploy-backend" }
+    ],
+    "linux": { "target": ["AppImage"], "category": "System", "icon": "icon.png" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.developer-tools", "icon": "icon.png" }
+  }
+}

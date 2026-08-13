@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VM Deploy</title>
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; max-width: 760px;
+               margin: 0 auto; padding: 24px; background: #14161a; color: #e6e6e6; }
+        a { color: #6ab0ff; }
+        h1 { margin-bottom: 4px; }
+        nav { margin-bottom: 16px; font-size: 14px; }
+        label { display: block; margin-top: 14px; font-weight: 600; font-size: 14px; }
+        input, select { width: 100%; padding: 8px; margin-top: 4px;
+               background: #1e2127; color: #e6e6e6; border: 1px solid #333;
+               border-radius: 6px; }
+        .row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .row > div { flex: 1; min-width: 130px; }
+        button { margin-top: 18px; padding: 10px 18px; border: 0; border-radius: 6px;
+                 background: #2b6cff; color: #fff; font-weight: 600; cursor: pointer; }
+        button.secondary { background: #333; }
+        #host { font-size: 13px; color: #9aa; margin: 8px 0 0; }
+        #plan { background: #1a1d22; border: 1px solid #2a2e35; border-radius: 6px;
+                padding: 10px; margin-top: 12px; font-size: 13px; white-space: pre-wrap;
+                display: none; }
+        #log { background: #0b0d10; color: #6f6; padding: 12px; margin-top: 16px;
+               min-height: 160px; max-height: 320px; overflow-y: auto;
+               font-family: ui-monospace, monospace; white-space: pre-wrap;
+               border-radius: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>VM Deploy</h1>
+    <nav><a href="/">Deploy</a> &nbsp;·&nbsp; <a href="/fleets">Fleet dashboard</a></nav>
+    <p id="host">Loading host capacity…</p>
+
+    <form id="deployForm">
+        <label>Target host</label>
+        <div class="row" style="align-items:flex-end">
+            <div style="flex:2"><select name="host" id="host_select"></select></div>
+            <div style="flex:0"><button type="button" id="addHostBtn" class="secondary"
+                 style="margin-top:0">+ Add host</button></div>
+            <div style="flex:0"><button type="button" id="testHostBtn" class="secondary"
+                 style="margin-top:0">Test</button></div>
+        </div>
+        <p id="hostTest" style="font-size:12px;color:#9aa;margin:4px 0 0"></p>
+
+        <label>Mode</label>
+        <select name="mode" id="mode">
+            <option value="clone">Template clone (fast, cloud-init)</option>
+            <option value="iso">Full ISO install</option>
+        </select>
+
+        <label>Image folder (where your ISOs / templates are)</label>
+        <div class="row" style="align-items:flex-end">
+            <div style="flex:3"><input name="images_dir" id="images_dir"
+                 placeholder="/var/lib/libvirt/images"></div>
+            <div style="flex:0"><button type="button" id="rescanBtn" class="secondary"
+                 style="margin-top:0">Rescan</button></div>
+        </div>
+
+        <label>Source image</label>
+        <select name="source_image" id="source_image"></select>
+
+        <label>VM folder (where new VM disks are created)</label>
+        <input name="vm_dir" id="vm_dir"
+               placeholder="leave empty = same as image folder">
+
+        <div class="row">
+            <div><label>VM name prefix</label>
+                <input name="prefix" value="lab-" required></div>
+            <div><label>Count</label>
+                <input name="count" type="number" value="3" min="1" max="20" required></div>
+        </div>
+
+        <div class="row">
+            <div><label>vCPUs</label>
+                <input name="vcpus" type="number" value="2" required></div>
+            <div><label>RAM (MB)</label>
+                <input name="ram_mb" type="number" value="2048" required></div>
+            <div><label>Disk GB (ISO only)</label>
+                <input name="disk_gb" type="number" value="20"></div>
+        </div>
+
+        <div class="row">
+            <div><label>Network</label>
+                <input name="network" value="default"></div>
+            <div><label>Tags (comma-sep)</label>
+                <input name="tags" placeholder="test, keep"></div>
+        </div>
+
+        <div class="row" style="align-items:flex-end">
+            <div><label>Firmware</label>
+                <select name="firmware" id="firmware">
+                    <option value="bios">BIOS (default)</option>
+                    <option value="uefi">UEFI</option>
+                </select></div>
+            <div><label style="margin-top:0"><input type="checkbox" name="secure_boot"
+                 id="secure_boot" style="width:auto"> Secure Boot</label></div>
+            <div><label style="margin-top:0"><input type="checkbox" name="tpm"
+                 style="width:auto"> TPM 2.0</label></div>
+        </div>
+        <p style="font-size:12px;color:#9aa;margin:4px 0 0">
+            Secure Boot switches the VM to UEFI + Q35 automatically.</p>
+
+        <div id="cloneFields">
+            <label>Username (cloud-init)</label>
+            <input name="username" value="user">
+            <label>SSH public key (cloud-init)</label>
+            <div class="row" style="align-items:flex-end">
+                <div style="flex:3"><input name="ssh_key" id="ssh_key"
+                     placeholder="ssh-ed25519 AAAA... (or click Generate)"></div>
+                <div style="flex:0"><button type="button" id="genKeyBtn" class="secondary"
+                     style="margin-top:0">Generate key</button></div>
+            </div>
+            <p id="keyHint" style="font-size:12px;color:#9aa;margin:4px 0 0"></p>
+        </div>
+
+        <label><input type="checkbox" name="post_deploy" checked style="width:auto">
+            Run post-deploy (SSH wait, inventory, /etc/hosts, snapshot)</label>
+
+        <div id="plan"></div>
+
+        <button type="button" id="planBtn" class="secondary">Preview plan</button>
+        <button type="submit">Deploy</button>
+    </form>
+
+    <div id="log">Ready.</div>
+    <script src="/static/app.js"></script>
+    <script>initDeployForm();</script>
+</body>
+</html>

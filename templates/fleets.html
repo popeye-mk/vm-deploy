@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fleets — VM Deploy</title>
+    <style>
+        :root { color-scheme: dark; }
+        body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto;
+               padding: 24px; background: #14161a; color: #e6e6e6; }
+        a { color: #6ab0ff; }
+        nav { margin-bottom: 16px; font-size: 14px; }
+        .fleet { border: 1px solid #2a2e35; border-radius: 8px; margin: 14px 0;
+                 padding: 14px; background: #1a1d22; }
+        .fleet h3 { margin: 0 0 8px; display: flex; justify-content: space-between; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #262a31; }
+        .tear { background: #b03030; color: #fff; border: 0; border-radius: 6px;
+                padding: 6px 12px; cursor: pointer; font-size: 13px; }
+        .badge { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: #333; }
+        input#filter { width: 100%; padding: 8px; margin-bottom: 8px; background: #1e2127;
+                color: #e6e6e6; border: 1px solid #333; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <nav><a href="/">Deploy</a> &nbsp;·&nbsp; <a href="/fleets">Fleet dashboard</a></nav>
+    <h1>Fleets</h1>
+    <input id="filter" placeholder="Filter by name, tag, IP…">
+    <div id="fleets">Loading…</div>
+
+    <script>
+        let ALL = [];
+        async function load() {
+            ALL = await (await fetch("/api/fleets")).json();
+            render();
+        }
+        function render() {
+            const q = document.getElementById("filter").value.toLowerCase();
+            const root = document.getElementById("fleets");
+            if (!ALL.length) { root.textContent = "No VMs deployed yet."; return; }
+            root.innerHTML = ALL.map(f => {
+                const vms = f.vms.filter(v =>
+                    !q || JSON.stringify(v).toLowerCase().includes(q));
+                if (!vms.length) return "";
+                const rows = vms.map(v => `<tr>
+                    <td>${v.name}</td><td>${v.mode}</td>
+                    <td>${v.ip || "—"}</td>
+                    <td>${v.status || ""}</td>
+                    <td>${(v.tags || "").split(",").filter(Boolean)
+                        .map(t => `<span class="badge">${t.trim()}</span>`).join(" ")}</td>
+                </tr>`).join("");
+                return `<div class="fleet"><h3>${f.fleet}
+                    <button class="tear" onclick="teardown('${f.fleet}')">
+                    Delete fleet (${f.count})</button></h3>
+                    <table><thead><tr><th>Name</th><th>Mode</th><th>IP</th>
+                    <th>Status</th><th>Tags</th></tr></thead>
+                    <tbody>${rows}</tbody></table></div>`;
+            }).join("") || "No matches.";
+        }
+        async function teardown(fleet) {
+            const typed = prompt(
+                `This destroys every VM in "${fleet}" and deletes their disks.\n` +
+                `Type the fleet name to confirm:`);
+            if (typed !== fleet) { alert("Cancelled — name did not match."); return; }
+            const r = await fetch(`/api/fleets/${fleet}/teardown`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ confirm: typed }),
+            });
+            const res = await r.json();
+            alert(res.error ? "Error: " + res.error
+                            : `Torn down ${Object.keys(res.torn_down).length} VM(s).`);
+            load();
+        }
+        document.getElementById("filter").addEventListener("input", render);
+        load();
+    </script>
+</body>
+</html>

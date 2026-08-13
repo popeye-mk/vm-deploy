@@ -1,0 +1,13 @@
+Flask>=3.0
+PyYAML>=6.0
+
+# Desktop window (only needed for `python desktop.py`, not for `python app.py`):
+pywebview>=5.0
+# pywebview needs a GUI backend on the host. On Zorin/Ubuntu the GTK backend:
+#   sudo apt install python3-gi python3-gi-cairo gir1.2-webkit2-4.1
+# (or use the Qt backend: pip install pyqt6 qtpy)
+
+# Host packages (NOT pip) — install via apt on the OptiPlex:
+#   sudo apt install libvirt-clients libvirt-daemon-system virtinst \
+#                    qemu-utils cloud-image-utils
+# These provide: virsh, virt-install, qemu-img, cloud-localds

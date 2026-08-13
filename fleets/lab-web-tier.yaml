@@ -1,0 +1,23 @@
+fleet: lab-web-tier
+host: local          # or a named SSH host from the registry, e.g. lab5
+mode: clone
+template: ubuntu-24.04-base.qcow2
+count: 5
+vcpus: 2
+ram_mb: 2048
+disk_gb: 20
+network: default
+os_variant: ubuntu24.04
+naming: "web-{n:02d}"
+tags: [test, web]
+cloud_init:
+  username: user
+  ssh_key_file: ~/.ssh/id_ed25519.pub
+  packages: [nginx, fail2ban]
+  run_cmd:
+    - systemctl enable nginx
+post_deploy:
+  wait_for_ssh: true
+  ansible_inventory: true
+  update_hosts: true
+  snapshot: true

@@ -1,0 +1,37 @@
+# systemd unit to auto-start VM Deploy in WEB mode at boot.
+#
+# Install (edit the paths/user first):
+#   sudo cp vm-deploy.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vm-deploy
+#   systemctl status vm-deploy
+#
+# Then open http://<optiplex-ip>:5000 from any device on the LAN.
+# NOTE: web mode has no login by default — set VMDEPLOY_TOKEN below if the host
+# is reachable beyond localhost, and/or bind to a specific interface.
+
+[Unit]
+Description=VM Deploy (libvirt fleet manager, web UI)
+After=network-online.target libvirtd.service
+Wants=network-online.target
+Requires=libvirtd.service
+
+[Service]
+Type=simple
+User=YOUR_USER
+Group=libvirt
+WorkingDirectory=/opt/vm-deploy
+ExecStart=/opt/vm-deploy/.venv/bin/python /opt/vm-deploy/app.py
+Restart=on-failure
+RestartSec=5
+
+# --- configuration (uncomment/edit as needed) ---
+Environment=VMDEPLOY_IMAGES_DIR=/var/lib/libvirt/images
+Environment=VMDEPLOY_HOST=0.0.0.0
+Environment=VMDEPLOY_PORT=5000
+# Environment=VMDEPLOY_TOKEN=change-me-to-a-long-random-string
+# Environment=VMDEPLOY_CONCURRENCY=3
+# Environment=VMDEPLOY_NOTIFY_EMAIL=you@example.com
+
+[Install]
+WantedBy=multi-user.target

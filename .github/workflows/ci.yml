@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: pip install -r requirements.txt
+      - name: Compile all Python
+        run: python -m compileall -q .
+      - name: Import check
+        run: python -c "import app, deploy_engine, runner, hosts, discovery, cloud_init, sshkeys, state, teardown, resources, post_deploy, cli"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Electron JS
+        run: |
+          node --check electron/main.js
+          node --check electron/preload.js
+          node -e "new Function(require('fs').readFileSync('static/app.js','utf8'))"

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# App runtime state
+*.db
+deployments.db
+hosts.json
+settings.json
+.vmdeploy/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Electron
+electron/node_modules/
+electron/dist/
+node_modules/
+
+# OS
+.DS_Store
