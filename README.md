@@ -77,4 +77,4 @@ expose it on a LAN, set `VMDEPLOY_TOKEN` and put it behind your own auth/proxy.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GNU AGPL-3.0 — see [LICENSE](LICENSE).
